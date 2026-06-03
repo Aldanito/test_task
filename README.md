@@ -2,7 +2,7 @@
 
 Веб-прототип раздела «Аудиобиблиотека» для wellness-приложения: медитации, песни и звуки природы с полноценным плеером, мини-плеером и избранным.
 
-**Version:** 1.0.12  
+**Version:** 1.0.14  
 **Last Updated:** 2026-06-03
 
 ## Стек и обоснование
@@ -13,7 +13,7 @@
 | **Vite** | Быстрый dev-сервер и production-сборка |
 | **TypeScript** | Типы треков, категорий и состояния плеера |
 | **React Router 7** | Навигация без перезагрузки — воспроизведение не прерывается |
-| **HTML5 Audio** | Нативный seek/volume/fade без тяжёлых SDK |
+| **HTML5 Audio + Web Audio API** | Seek и воспроизведение; затухание через `GainNode` (работает на iOS, в отличие от `audio.volume`) |
 | **Docker + nginx** | Статический деплой с SPA и раздачей `public/audio` |
 
 Логика плеера вынесена в `AudioPlayerContext`, UI — в отдельные компоненты. Избранное — `FavoritesContext` + `localStorage`.
@@ -60,7 +60,7 @@ docker compose down
 
 ## Деплой на Railway
 
-1. Установите CLI и войдите (уже выполнено, если видите `Logged in as …`):
+1. Установите CLI и войдите:
 
 ```bash
 npm i -g @railway/cli
@@ -71,11 +71,11 @@ railway login
 
 ```bash
 cd test_task
-railway init          # новый проект или привязка к существующему
+railway init          # один раз: новый проект или привязка
 railway up            # сборка по Dockerfile из railway.toml
 ```
 
-3. Сгенерируйте публичный URL:
+3. Публичный URL:
 
 ```bash
 railway domain
@@ -92,10 +92,10 @@ Framework: **Vite**, build: `npm run build`, output: `dist`. SPA rewrite — [`v
 ## Функции
 
 - **Библиотека** — 9 треков, фильтр: Всё / Песни / Медитации / Звуки
-- **Плеер** — play/пауза, перемотка, next/prev, shuffle, избранное
-- **Мини-плеер** — название, `текущее / общее` время, полоса прогресса
+- **Плеер** — play/пауза, перемотка, next/prev (единый стиль с shuffle), shuffle справа, избранное слева
+- **Мини-плеер** — название, `текущее / общее` время, полоса прогресса; воспроизведение при смене экрана
 - **Избранное** — отдельный экран; снятие с сердца не прерывает текущий трек
-- **Бонус** — таймер сна (10 сек / 5–60 мин), плавное затухание через Web Audio (в т.ч. iOS), анимация обложки
+- **Бонус** — таймер сна (10 сек / 5–60 мин), плавное затухание (Web Audio, iOS), анимация обложки по категории
 
 ## Аудио
 
@@ -107,20 +107,31 @@ Framework: **Vite**, build: `npm run build`, output: `dist`. SPA rewrite — [`v
 src/
   context/       # AudioPlayerProvider, FavoritesProvider
   hooks/         # favorites, sleep timer, volume fade
-  helpers/       # formatTime, shuffle, getAdjacentTrack, …
+  helpers/       # formatTime, shuffle, getAdjacentTrack, audio gain, …
   data/          # каталог треков
   components/    # layout, library, player
   pages/         # Library, Favorites
 Dockerfile
 docker-compose.yml
+docker-entrypoint.sh
 railway.toml
 ```
 
 ## Git-история
 
-Логические коммиты: scaffold → data → player → UI → favorites → bonus → docs → player improvements → deploy.
+Логические коммиты: scaffold → data → player → UI → favorites → bonus → deploy → player polish (shuffle, iOS fade, Railway PORT).
 
 ## Changelog
+
+### 1.0.14 (2026-06-03)
+
+- Исправлена иконка «следующий трек» (больше не дублирует «назад»)
+- Затухание на iOS: убран скачок громкости в конце таймера сна
+
+### 1.0.13 (2026-06-03)
+
+- Затухание через Web Audio `GainNode` и `playsinline` для iPhone
+- Кнопки prev/next в стиле shuffle (круглые SVG)
 
 ### 1.0.12 (2026-06-03)
 
@@ -129,7 +140,7 @@ railway.toml
 ### 1.0.11 (2026-06-03)
 
 - Docker Compose и деплой Railway
-- Удалён дублирующий `getQueueAdjacentTrack`, используется `getAdjacentTrack`
+- Удалён дублирующий `getQueueAdjacentTrack`
 - Снятие из избранного не ломает очередь при воспроизведении
 
 ### 1.0.0 (2026-06-03)
