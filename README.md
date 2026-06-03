@@ -2,60 +2,104 @@
 
 Веб-прототип раздела «Аудиобиблиотека» для wellness-приложения: медитации, песни и звуки природы с полноценным плеером, мини-плеером и избранным.
 
-**Version:** 1.0.0  
+**Version:** 1.0.11  
 **Last Updated:** 2026-06-03
 
 ## Стек и обоснование
 
 | Технология | Зачем |
 |------------|--------|
-| **React 18** | Компонентная UI, переиспользуемые блоки плеера и списка |
-| **Vite** | Быстрый dev-сервер и сборка за один рабочий день |
+| **React 19** | Компонентная UI, переиспользуемые блоки плеера и списка |
+| **Vite** | Быстрый dev-сервер и production-сборка |
 | **TypeScript** | Типы треков, категорий и состояния плеера |
-| **React Router 6** | Навигация без перезагрузки — воспроизведение не прерывается |
+| **React Router 7** | Навигация без перезагрузки — воспроизведение не прерывается |
 | **HTML5 Audio** | Нативный seek/volume/fade без тяжёлых SDK |
+| **Docker + nginx** | Статический деплой с SPA и раздачей `public/audio` |
 
 Логика плеера вынесена в `AudioPlayerContext`, UI — в отдельные компоненты. Избранное — `FavoritesContext` + `localStorage`.
 
 ## Требования
 
-- Node.js 18+
-- npm 9+
+- Node.js 18+ и npm 9+ (локальная разработка)
+- Docker 24+ и Docker Compose v2 (контейнер)
+- [Railway CLI](https://docs.railway.com/guides/cli) (деплой)
 
 ## Запуск локально
 
 ```bash
-# 1. Клонировать репозиторий
 git clone <url-репозитория>
 cd test_task
-
-# 2. Установить зависимости
 npm install
-
-# 3. Запустить dev-сервер
 npm run dev
 ```
 
-Откройте в браузере адрес из терминала (обычно `http://localhost:5173`). Для проверки мобильной вёрстки используйте DevTools → режим устройства (ширина ~390px).
+Откройте адрес из терминала (обычно `http://localhost:5173`). Для мобильной вёрстки: DevTools → режим устройства (~390px).
 
-### Сборка для продакшена
+### Production-сборка
 
 ```bash
 npm run build
 npm run preview
 ```
 
+## Docker Compose
+
+Собирает Vite-приложение и отдаёт через nginx на порту **8080**:
+
+```bash
+docker compose up --build
+```
+
+Откройте `http://localhost:8080`.
+
+Остановка:
+
+```bash
+docker compose down
+```
+
+## Деплой на Railway
+
+1. Установите CLI и войдите (уже выполнено, если видите `Logged in as …`):
+
+```bash
+npm i -g @railway/cli
+railway login
+```
+
+2. В корне проекта привяжите сервис и задеплойте:
+
+```bash
+cd test_task
+railway init          # новый проект или привязка к существующему
+railway up            # сборка по Dockerfile из railway.toml
+```
+
+3. Сгенерируйте публичный URL:
+
+```bash
+railway domain
+```
+
+Конфигурация: [`railway.toml`](railway.toml) — builder `DOCKERFILE`, healthcheck `/`.
+
+**Альтернатива:** импорт репозитория в [railway.app](https://railway.app) → Deploy from GitHub → Dockerfile.
+
+### Деплой на Vercel (опционально)
+
+Framework: **Vite**, build: `npm run build`, output: `dist`. SPA rewrite — [`vercel.json`](vercel.json).
+
 ## Функции
 
 - **Библиотека** — 9 треков, фильтр: Всё / Песни / Медитации / Звуки
-- **Плеер** — play/пауза, перемотка, next/prev, время, избранное
-- **Мини-плеер** — при навигации трек продолжает играть; тап открывает полный плеер
-- **Избранное** — отдельный экран, данные в `localStorage`
-- **Бонус** — таймер сна (5/15/30/60 мин) с плавным затуханием, анимация при воспроизведении
+- **Плеер** — play/пауза, перемотка, next/prev, shuffle, избранное
+- **Мини-плеер** — название, `текущее / общее` время, полоса прогресса
+- **Избранное** — отдельный экран; снятие с сердца не прерывает текущий трек
+- **Бонус** — таймер сна (10 сек / 5–60 мин), плавное затухание, анимация обложки
 
 ## Аудио
 
-Аудио в `public/audio/track1.mp3` … `track9.mp3` — разные демо-треки [SoundHelix](https://www.soundhelix.com/) (same-origin). В продакшене замените на свои файлы или [Pixabay Music](https://pixabay.com/music/).
+Файлы `public/audio/track1.mp3` … `track9.mp3` — демо [SoundHelix](https://www.soundhelix.com/). В Docker/nginx копируются в образ для same-origin воспроизведения.
 
 ## Структура проекта
 
@@ -63,29 +107,27 @@ npm run preview
 src/
   context/       # AudioPlayerProvider, FavoritesProvider
   hooks/         # favorites, sleep timer, volume fade
-  helpers/       # formatTime, фильтрация, next/prev
+  helpers/       # formatTime, shuffle, getAdjacentTrack, …
   data/          # каталог треков
-  components/    # UI: layout, library, player
+  components/    # layout, library, player
   pages/         # Library, Favorites
+Dockerfile
+docker-compose.yml
+railway.toml
 ```
-
-## Деплой (Vercel)
-
-1. Загрузите репозиторий на GitHub.
-2. [vercel.com](https://vercel.com) → **Add New Project** → Import репозитория.
-3. Framework Preset: **Vite**, Build: `npm run build`, Output: `dist`.
-4. Deploy.
-
-Для SPA-маршрутов в проекте есть `vercel.json` с rewrite на `index.html`.
-
-**Демо:** после деплоя добавьте сюда ссылку вида `https://your-app.vercel.app`
 
 ## Git-история
 
-Работа разбита на логические коммиты: scaffold → data → player → UI → favorites → bonus → docs.
+Логические коммиты: scaffold → data → player → UI → favorites → bonus → docs → player improvements → deploy.
 
 ## Changelog
 
+### 1.0.11 (2026-06-03)
+
+- Docker Compose и деплой Railway
+- Удалён дублирующий `getQueueAdjacentTrack`, используется `getAdjacentTrack`
+- Снятие из избранного не ломает очередь при воспроизведении
+
 ### 1.0.0 (2026-06-03)
 
-- Первый релиз: библиотека, плеер, мини-плеер, избранное, таймер сна, fade-out
+- Первый релиз: библиотека, плеер, мини-плеер, избранное, таймер сна

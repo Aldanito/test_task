@@ -9,7 +9,8 @@ import {
 } from 'react';
 import { tracks } from '../data/tracks';
 import { buildPlaybackQueue } from '../helpers/buildPlaybackQueue';
-import { getQueueAdjacentTrack } from '../helpers/getQueueAdjacentTrack';
+import { getAdjacentTrack } from '../helpers/getAdjacentTrack';
+import { mergePlayingTrackIntoQueue } from '../helpers/mergePlayingTrackIntoQueue';
 import { useVolumeFade } from '../hooks/useVolumeFade';
 import type { QueueSource, Track } from '../types/track';
 
@@ -49,6 +50,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const playbackQueueRef = useRef<Track[]>(tracks);
   const playNextRef = useRef<() => void>(() => {});
   const isShuffleRef = useRef(false);
+  const currentTrackRef = useRef<Track | null>(null);
   const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -88,6 +90,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       setIsLoading(true);
       setError(null);
       setCurrentTrack(track);
+      currentTrackRef.current = track;
       syncPlaybackQueue(
         playlistRef.current,
         isShuffleRef.current,
@@ -183,9 +186,12 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       playlistRef.current = list;
       setPlaylistState(list);
       setQueueSource(source);
-      syncPlaybackQueue(list, isShuffleRef.current, currentTrack?.id);
+
+      const playing = currentTrackRef.current;
+      const queueList = mergePlayingTrackIntoQueue(list, playing);
+      syncPlaybackQueue(queueList, isShuffleRef.current, playing?.id);
     },
-    [currentTrack?.id, syncPlaybackQueue],
+    [syncPlaybackQueue],
   );
 
   const toggleShuffle = useCallback(() => {
@@ -199,7 +205,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 
   const playNext = useCallback(() => {
     if (!currentTrack) return;
-    const next = getQueueAdjacentTrack(
+    const next = getAdjacentTrack(
       playbackQueueRef.current,
       currentTrack.id,
       'next',
@@ -224,7 +230,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       setCurrentTime(0);
       return;
     }
-    const prev = getQueueAdjacentTrack(
+    const prev = getAdjacentTrack(
       playbackQueueRef.current,
       currentTrack.id,
       'prev',

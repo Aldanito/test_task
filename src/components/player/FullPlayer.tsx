@@ -1,7 +1,7 @@
 import { useAudioPlayer } from '../../context/AudioPlayerContext';
 import { useFavoritesContext } from '../../context/FavoritesContext';
 import { useSleepTimer } from '../../hooks/useSleepTimer';
-import { getQueueAdjacentTrack } from '../../helpers/getQueueAdjacentTrack';
+import { getAdjacentTrack } from '../../helpers/getAdjacentTrack';
 import { CATEGORY_LABELS } from '../../types/track';
 import { NowPlayingArt } from './NowPlayingArt';
 import { PlayerControls } from './PlayerControls';
@@ -39,10 +39,10 @@ export function FullPlayer() {
   if (!isFullPlayerOpen || !currentTrack) return null;
 
   const hasPrev =
-    getQueueAdjacentTrack(playbackQueue, currentTrack.id, 'prev') !== null ||
+    getAdjacentTrack(playbackQueue, currentTrack.id, 'prev') !== null ||
     currentTime > 3;
   const hasNext =
-    getQueueAdjacentTrack(playbackQueue, currentTrack.id, 'next') !== null;
+    getAdjacentTrack(playbackQueue, currentTrack.id, 'next') !== null;
 
   return (
     <div className="full-player-overlay" role="dialog" aria-modal="true" aria-label="Плеер">
