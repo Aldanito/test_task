@@ -2,8 +2,6 @@ export type TrackCategory = 'songs' | 'meditations' | 'sounds';
 
 export type FilterCategory = 'all' | TrackCategory;
 
-export type QueueSource = 'library' | 'favorites';
-
 export interface Track {
   id: string;
   title: string;

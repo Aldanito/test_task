@@ -1,23 +1,19 @@
 import { useEffect } from 'react';
-import { useAudioPlayer } from '../context/AudioPlayerContext';
-import { useFavoritesContext } from '../context/FavoritesContext';
+import { useAudioPlayer } from '../hooks/useAudioPlayer';
+import { useFavoritesContext } from '../hooks/useFavoritesContext';
 import { TrackCard } from '../components/library/TrackCard';
 import type { Track } from '../types/track';
 
 export function FavoritesPage() {
   const { favoriteTracks } = useFavoritesContext();
-  const { playTrack, setPlaylist, setFullPlayerOpen, currentTrack } = useAudioPlayer();
+  const { playFromList, setPlaylist } = useAudioPlayer();
 
   useEffect(() => {
-    setPlaylist(favoriteTracks, 'favorites');
+    setPlaylist(favoriteTracks);
   }, [favoriteTracks, setPlaylist]);
 
   const handlePlay = (track: Track) => {
-    setPlaylist(favoriteTracks, 'favorites');
-    playTrack(track);
-    if (currentTrack?.id !== track.id) {
-      setFullPlayerOpen(true);
-    }
+    playFromList(track, favoriteTracks);
   };
 
   return (

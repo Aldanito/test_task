@@ -1,11 +1,10 @@
-import { useAudioPlayer } from '../../context/AudioPlayerContext';
-import { useFavoritesContext } from '../../context/FavoritesContext';
+import { useAudioPlayer } from '../../hooks/useAudioPlayer';
+import { useFavoritesContext } from '../../hooks/useFavoritesContext';
 import { useSleepTimer } from '../../hooks/useSleepTimer';
 import { getAdjacentTrack } from '../../helpers/getAdjacentTrack';
 import { CATEGORY_LABELS } from '../../types/track';
 import { NowPlayingArt } from './NowPlayingArt';
 import { PlayerControls } from './PlayerControls';
-import { ShuffleButton } from './ShuffleButton';
 import { ProgressBar } from './ProgressBar';
 import { SleepTimerPanel } from './SleepTimerPanel';
 
@@ -19,9 +18,7 @@ export function FullPlayer() {
     error,
     isFullPlayerOpen,
     playbackQueue,
-    isShuffle,
     togglePlayPause,
-    toggleShuffle,
     seek,
     playNext,
     playPrev,
@@ -113,7 +110,6 @@ export function FullPlayer() {
             hasPrev={hasPrev}
             hasNext={hasNext}
           />
-          <ShuffleButton isActive={isShuffle} onClick={toggleShuffle} />
         </div>
 
         <SleepTimerPanel

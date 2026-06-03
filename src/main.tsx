@@ -6,7 +6,9 @@ import App from './App.tsx';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <div className="app-shell">
-      <App />
+      <div className="app-frame">
+        <App />
+      </div>
     </div>
   </StrictMode>,
 );

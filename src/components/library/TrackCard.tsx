@@ -1,5 +1,5 @@
-import { useAudioPlayer } from '../../context/AudioPlayerContext';
-import { useFavoritesContext } from '../../context/FavoritesContext';
+import { useAudioPlayer } from '../../hooks/useAudioPlayer';
+import { useFavoritesContext } from '../../hooks/useFavoritesContext';
 import { formatTime } from '../../helpers/formatTime';
 import type { Track } from '../../types/track';
 import { CATEGORY_LABELS } from '../../types/track';

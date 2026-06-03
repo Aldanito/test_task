@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { tracks } from '../data/tracks';
-import { useAudioPlayer } from '../context/AudioPlayerContext';
+import { useAudioPlayer } from '../hooks/useAudioPlayer';
 import { CategoryFilter } from '../components/library/CategoryFilter';
 import { LibrarySearchBar } from '../components/library/LibrarySearchBar';
 import { TrackCard } from '../components/library/TrackCard';
@@ -11,7 +11,7 @@ import type { FilterCategory, Track } from '../types/track';
 export function LibraryPage() {
   const [category, setCategory] = useState<FilterCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const { playTrack, setPlaylist, setFullPlayerOpen, currentTrack } = useAudioPlayer();
+  const { playFromList, setPlaylist } = useAudioPlayer();
 
   const filteredTracks = useMemo(() => {
     const byCategory = getTracksByCategory(tracks, category);
@@ -19,15 +19,11 @@ export function LibraryPage() {
   }, [category, searchQuery]);
 
   useEffect(() => {
-    setPlaylist(filteredTracks, 'library');
+    setPlaylist(filteredTracks);
   }, [filteredTracks, setPlaylist]);
 
   const handlePlay = (track: Track) => {
-    setPlaylist(filteredTracks, 'library');
-    playTrack(track);
-    if (currentTrack?.id !== track.id) {
-      setFullPlayerOpen(true);
-    }
+    playFromList(track, filteredTracks);
   };
 
   const hasActiveFilters = category !== 'all' || searchQuery.trim().length > 0;

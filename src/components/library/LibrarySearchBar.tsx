@@ -6,8 +6,8 @@ interface LibrarySearchBarProps {
 export function LibrarySearchBar({ value, onChange }: LibrarySearchBarProps) {
   return (
     <div className="library-search">
-      <label className="library-search__label" htmlFor="library-search-input">
-        Поиск
+      <label className="visually-hidden" htmlFor="library-search-input">
+        Поиск по названию
       </label>
       <div className="library-search__field">
         <span className="library-search__icon" aria-hidden>
@@ -17,7 +17,7 @@ export function LibrarySearchBar({ value, onChange }: LibrarySearchBarProps) {
           id="library-search-input"
           type="search"
           className="library-search__input"
-          placeholder="Поиск по названию…"
+          placeholder="Поиск…"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           autoComplete="off"

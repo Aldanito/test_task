@@ -2,7 +2,7 @@
 
 Веб-прототип раздела «Аудиобиблиотека» для wellness-приложения: медитации, песни и звуки природы с полноценным плеером, мини-плеером и избранным.
 
-**Version:** 1.0.16  
+**Version:** 1.0.19  
 **Last Updated:** 2026-06-03
 
 ## Стек и обоснование
@@ -18,7 +18,7 @@
 | **Docker + nginx**              | Статический деплой с SPA и раздачей `public/audio`                                                |
 
 
-Логика плеера вынесена в `AudioPlayerContext`, UI — в отдельные компоненты. Избранное — `FavoritesContext` + `localStorage`.
+Логика плеера — `AudioPlayerProvider` + `useAudioPlayer`; избранное — `FavoritesProvider` + `localStorage`.
 
 ## Требования
 
@@ -90,7 +90,7 @@ railway domain (https://testprojectjun3-production.up.railway.app)
 ## Функции
 
 - **Библиотека** — 9 треков, поиск по названию и фильтр категории (Песни / Медитации / Звуки)
-- **Плеер** — play/пауза, перемотка, next/prev (единый стиль с shuffle), shuffle справа, избранное слева
+- **Плеер** — play/пауза, перемотка, next/prev, избранное
 - **Мини-плеер** — название, `текущее / общее` время, полоса прогресса; воспроизведение при смене экрана
 - **Избранное** — отдельный экран; снятие с сердца не прерывает текущий трек
 - **Бонус** — таймер сна (10 сек / 5–60 мин), плавное затухание (Web Audio, iOS), анимация обложки по категории
@@ -104,8 +104,8 @@ railway domain (https://testprojectjun3-production.up.railway.app)
 ```
 src/
   context/       # AudioPlayerProvider, FavoritesProvider
-  hooks/         # favorites, sleep timer, volume fade
-  helpers/       # formatTime, shuffle, getAdjacentTrack, audio gain, …
+  hooks/         # useAudioPlayer, useFavorites, sleep timer, volume fade
+  helpers/       # formatTime, getAdjacentTrack, audio gain, …
   data/          # каталог треков
   components/    # layout, library, player
   pages/         # Library, Favorites
@@ -117,9 +117,22 @@ railway.toml
 
 ## Git-история
 
-Логические коммиты: scaffold → data → player → UI → favorites → bonus → deploy → player polish (shuffle, iOS fade, Railway PORT).
+Логические коммиты: scaffold → data → player → UI → favorites → bonus → deploy → player polish.
 
 ## Changelog
+
+### 1.0.19 (2026-06-03)
+
+- Десктоп: карточка приложения, модальный плеер, без наложения библиотеки
+
+### 1.0.18 (2026-06-03)
+
+- Рефакторинг: провайдеры отдельно от хуков, без неиспользуемого API и shuffle-spacer
+- `playFromList`, хелпер избранного в `helpers/favorites/`
+
+### 1.0.17 (2026-06-03)
+
+- Удалён случайный порядок (shuffle)
 
 ### 1.0.16 (2026-06-03)
 
@@ -137,7 +150,7 @@ railway.toml
 ### 1.0.13 (2026-06-03)
 
 - Затухание через Web Audio `GainNode` и `playsinline` для iPhone
-- Кнопки prev/next в стиле shuffle (круглые SVG)
+- Кнопки prev/next (круглые SVG)
 
 ### 1.0.12 (2026-06-03)
 

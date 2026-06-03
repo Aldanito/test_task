@@ -1,56 +1,19 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { tracks } from '../data/tracks';
-import { buildPlaybackQueue } from '../helpers/buildPlaybackQueue';
 import { getAdjacentTrack } from '../helpers/getAdjacentTrack';
 import { mergePlayingTrackIntoQueue } from '../helpers/mergePlayingTrackIntoQueue';
 import { attachAudioGain } from '../helpers/attachAudioGain';
 import { useVolumeFade } from '../hooks/useVolumeFade';
-import type { QueueSource, Track } from '../types/track';
-
-interface AudioPlayerContextValue {
-  currentTrack: Track | null;
-  isPlaying: boolean;
-  currentTime: number;
-  duration: number;
-  isLoading: boolean;
-  error: string | null;
-  isFullPlayerOpen: boolean;
-  isShuffle: boolean;
-  playlist: Track[];
-  playbackQueue: Track[];
-  queueSource: QueueSource;
-  defaultVolume: number;
-  setPlaylist: (list: Track[], source: QueueSource) => void;
-  playTrack: (track: Track) => void;
-  togglePlayPause: () => void;
-  toggleShuffle: () => void;
-  seek: (time: number) => void;
-  playNext: () => void;
-  playPrev: () => void;
-  setFullPlayerOpen: (open: boolean) => void;
-  fadeOutAndStop: () => void;
-  clearError: () => void;
-}
-
-const AudioPlayerContext = createContext<AudioPlayerContextValue | null>(null);
+import type { Track } from '../types/track';
+import { AudioPlayerContext, type AudioPlayerContextValue } from './audioPlayerContext';
 
 const DEFAULT_VOLUME = 1;
 
 export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const loadGenerationRef = useRef(0);
-  const playlistRef = useRef<Track[]>(tracks);
   const playbackQueueRef = useRef<Track[]>(tracks);
   const playNextRef = useRef<() => void>(() => {});
-  const isShuffleRef = useRef(false);
   const currentTrackRef = useRef<Track | null>(null);
   const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -59,21 +22,15 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isFullPlayerOpen, setIsFullPlayerOpen] = useState(false);
-  const [isShuffle, setIsShuffle] = useState(false);
-  const [playlist, setPlaylistState] = useState<Track[]>(tracks);
   const [playbackQueue, setPlaybackQueueState] = useState<Track[]>(tracks);
-  const [queueSource, setQueueSource] = useState<QueueSource>('library');
 
   const { fadeOut, clearFade } = useVolumeFade();
 
-  const syncPlaybackQueue = useCallback(
-    (list: Track[], shuffle: boolean, currentId?: string) => {
-      const queue = buildPlaybackQueue(list, shuffle, currentId);
-      playbackQueueRef.current = queue;
-      setPlaybackQueueState(queue);
-    },
-    [],
-  );
+  const syncPlaybackQueue = useCallback((list: Track[]) => {
+    const queue = mergePlayingTrackIntoQueue(list, currentTrackRef.current);
+    playbackQueueRef.current = queue;
+    setPlaybackQueueState(queue);
+  }, []);
 
   const getAudio = useCallback(() => {
     if (!audioRef.current) {
@@ -95,11 +52,6 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       setError(null);
       setCurrentTrack(track);
       currentTrackRef.current = track;
-      syncPlaybackQueue(
-        playlistRef.current,
-        isShuffleRef.current,
-        track.id,
-      );
 
       const cleanupListeners = () => {
         audio.removeEventListener('canplay', onCanPlay);
@@ -142,7 +94,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       audio.src = track.audioUrl;
       audio.load();
     },
-    [clearFade, getAudio, syncPlaybackQueue],
+    [clearFade, getAudio],
   );
 
   const togglePlayPause = useCallback(() => {
@@ -190,34 +142,15 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   );
 
   const setPlaylist = useCallback(
-    (list: Track[], source: QueueSource) => {
-      playlistRef.current = list;
-      setPlaylistState(list);
-      setQueueSource(source);
-
-      const playing = currentTrackRef.current;
-      const queueList = mergePlayingTrackIntoQueue(list, playing);
-      syncPlaybackQueue(queueList, isShuffleRef.current, playing?.id);
+    (list: Track[]) => {
+      syncPlaybackQueue(list);
     },
     [syncPlaybackQueue],
   );
 
-  const toggleShuffle = useCallback(() => {
-    setIsShuffle((prev) => {
-      const next = !prev;
-      isShuffleRef.current = next;
-      syncPlaybackQueue(playlistRef.current, next, currentTrack?.id);
-      return next;
-    });
-  }, [currentTrack?.id, syncPlaybackQueue]);
-
   const playNext = useCallback(() => {
     if (!currentTrack) return;
-    const next = getAdjacentTrack(
-      playbackQueueRef.current,
-      currentTrack.id,
-      'next',
-    );
+    const next = getAdjacentTrack(playbackQueueRef.current, currentTrack.id, 'next');
     if (next) {
       const generation = ++loadGenerationRef.current;
       loadAndPlay(next, generation);
@@ -238,11 +171,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       setCurrentTime(0);
       return;
     }
-    const prev = getAdjacentTrack(
-      playbackQueueRef.current,
-      currentTrack.id,
-      'prev',
-    );
+    const prev = getAdjacentTrack(playbackQueueRef.current, currentTrack.id, 'prev');
     if (prev) {
       const generation = ++loadGenerationRef.current;
       loadAndPlay(prev, generation);
@@ -252,7 +181,21 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [currentTrack, getAudio, loadAndPlay]);
 
-  playNextRef.current = playNext;
+  useEffect(() => {
+    playNextRef.current = playNext;
+  }, [playNext]);
+
+  const playFromList = useCallback(
+    (track: Track, list: Track[]) => {
+      setPlaylist(list);
+      const isNewTrack = currentTrack?.id !== track.id;
+      playTrack(track);
+      if (isNewTrack) {
+        setIsFullPlayerOpen(true);
+      }
+    },
+    [currentTrack?.id, playTrack, setPlaylist],
+  );
 
   const fadeOutAndStop = useCallback(() => {
     const audio = getAudio();
@@ -322,15 +265,10 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     isLoading,
     error,
     isFullPlayerOpen,
-    isShuffle,
-    playlist,
     playbackQueue,
-    queueSource,
-    defaultVolume: DEFAULT_VOLUME,
     setPlaylist,
-    playTrack,
+    playFromList,
     togglePlayPause,
-    toggleShuffle,
     seek,
     playNext,
     playPrev,
@@ -342,12 +280,4 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   return (
     <AudioPlayerContext.Provider value={value}>{children}</AudioPlayerContext.Provider>
   );
-}
-
-export function useAudioPlayer(): AudioPlayerContextValue {
-  const ctx = useContext(AudioPlayerContext);
-  if (!ctx) {
-    throw new Error('useAudioPlayer must be used within AudioPlayerProvider');
-  }
-  return ctx;
 }

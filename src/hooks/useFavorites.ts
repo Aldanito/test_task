@@ -1,25 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { tracks } from '../data/tracks';
+import { readFavoriteIds, writeFavoriteIds } from '../helpers/favorites/readFavoriteIds';
 import type { Track } from '../types/track';
 
-const STORAGE_KEY = 'wellness-favorites';
-
-function readFavorites(): string[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? parsed.filter((id) => typeof id === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
 export function useFavorites() {
-  const [favoriteIds, setFavoriteIds] = useState<string[]>(readFavorites);
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(readFavoriteIds);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(favoriteIds));
+    writeFavoriteIds(favoriteIds);
   }, [favoriteIds]);
 
   const isFavorite = useCallback(
@@ -35,5 +23,5 @@ export function useFavorites() {
 
   const favoriteTracks: Track[] = tracks.filter((t) => favoriteIds.includes(t.id));
 
-  return { favoriteIds, isFavorite, toggleFavorite, favoriteTracks };
+  return { isFavorite, toggleFavorite, favoriteTracks };
 }

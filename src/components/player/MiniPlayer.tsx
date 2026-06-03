@@ -1,4 +1,4 @@
-import { useAudioPlayer } from '../../context/AudioPlayerContext';
+import { useAudioPlayer } from '../../hooks/useAudioPlayer';
 import { formatTime } from '../../helpers/formatTime';
 
 export function MiniPlayer() {
