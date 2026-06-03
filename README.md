@@ -2,7 +2,7 @@
 
 Веб-прототип раздела «Аудиобиблиотека» для wellness-приложения: медитации, песни и звуки природы с полноценным плеером, мини-плеером и избранным.
 
-**Version:** 1.0.11  
+**Version:** 1.0.12  
 **Last Updated:** 2026-06-03
 
 ## Стек и обоснование
@@ -81,7 +81,7 @@ railway up            # сборка по Dockerfile из railway.toml
 railway domain
 ```
 
-Конфигурация: [`railway.toml`](railway.toml) — builder `DOCKERFILE`, healthcheck `/`.
+Конфигурация: [`railway.toml`](railway.toml) — builder `DOCKERFILE`, healthcheck `/`. Nginx слушает порт из переменной **`PORT`** (Railway задаёт её автоматически).
 
 **Альтернатива:** импорт репозитория в [railway.app](https://railway.app) → Deploy from GitHub → Dockerfile.
 
@@ -121,6 +121,10 @@ railway.toml
 Логические коммиты: scaffold → data → player → UI → favorites → bonus → docs → player improvements → deploy.
 
 ## Changelog
+
+### 1.0.12 (2026-06-03)
+
+- Nginx слушает `PORT` из окружения Railway (исправлен failed healthcheck)
 
 ### 1.0.11 (2026-06-03)
 
