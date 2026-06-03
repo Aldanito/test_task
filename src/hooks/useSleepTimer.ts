@@ -20,16 +20,15 @@ export function useSleepTimer(onExpire: () => void) {
   }, []);
 
   const startTimer = useCallback(
-    (minutes: number) => {
+    (durationMs: number) => {
       clearTimer();
-      const ms = minutes * 60 * 1000;
-      endTimeRef.current = Date.now() + ms;
-      setRemainingMs(ms);
+      endTimeRef.current = Date.now() + durationMs;
+      setRemainingMs(durationMs);
 
       timeoutRef.current = setTimeout(() => {
         clearTimer();
         onExpire();
-      }, ms);
+      }, durationMs);
 
       intervalRef.current = setInterval(() => {
         if (endTimeRef.current) {
@@ -37,7 +36,7 @@ export function useSleepTimer(onExpire: () => void) {
           setRemainingMs(left);
           if (left <= 0) clearTimer();
         }
-      }, 1000);
+      }, 200);
     },
     [clearTimer, onExpire],
   );

@@ -1,10 +1,11 @@
 import { useAudioPlayer } from '../../context/AudioPlayerContext';
 import { useFavoritesContext } from '../../context/FavoritesContext';
 import { useSleepTimer } from '../../hooks/useSleepTimer';
-import { getAdjacentTrack } from '../../helpers/getAdjacentTrack';
+import { getQueueAdjacentTrack } from '../../helpers/getQueueAdjacentTrack';
 import { CATEGORY_LABELS } from '../../types/track';
-import { PlaybackVisualizer } from './PlaybackVisualizer';
+import { NowPlayingArt } from './NowPlayingArt';
 import { PlayerControls } from './PlayerControls';
+import { ShuffleButton } from './ShuffleButton';
 import { ProgressBar } from './ProgressBar';
 import { SleepTimerPanel } from './SleepTimerPanel';
 
@@ -17,8 +18,10 @@ export function FullPlayer() {
     isLoading,
     error,
     isFullPlayerOpen,
-    playlist,
+    playbackQueue,
+    isShuffle,
     togglePlayPause,
+    toggleShuffle,
     seek,
     playNext,
     playPrev,
@@ -36,8 +39,10 @@ export function FullPlayer() {
   if (!isFullPlayerOpen || !currentTrack) return null;
 
   const hasPrev =
-    getAdjacentTrack(playlist, currentTrack.id, 'prev') !== null || currentTime > 3;
-  const hasNext = getAdjacentTrack(playlist, currentTrack.id, 'next') !== null;
+    getQueueAdjacentTrack(playbackQueue, currentTrack.id, 'prev') !== null ||
+    currentTime > 3;
+  const hasNext =
+    getQueueAdjacentTrack(playbackQueue, currentTrack.id, 'next') !== null;
 
   return (
     <div className="full-player-overlay" role="dialog" aria-modal="true" aria-label="Плеер">
@@ -58,7 +63,10 @@ export function FullPlayer() {
         </button>
 
         <div className="full-player__art">
-          <PlaybackVisualizer isPlaying={isPlaying && !isLoading} />
+          <NowPlayingArt
+            category={currentTrack.category}
+            isPlaying={isPlaying && !isLoading}
+          />
         </div>
 
         <div className="full-player__meta">
@@ -91,7 +99,7 @@ export function FullPlayer() {
         <div className="full-player__controls-row">
           <button
             type="button"
-            className={`full-player__favorite ${isFavorite(currentTrack.id) ? 'full-player__favorite--on' : ''}`}
+            className={`player-action-btn ${isFavorite(currentTrack.id) ? 'player-action-btn--active' : ''}`}
             aria-label={isFavorite(currentTrack.id) ? 'Убрать из избранного' : 'В избранное'}
             onClick={() => toggleFavorite(currentTrack.id)}
           >
@@ -105,14 +113,7 @@ export function FullPlayer() {
             hasPrev={hasPrev}
             hasNext={hasNext}
           />
-          <button
-            type="button"
-            className="full-player__favorite full-player__favorite--placeholder"
-            aria-hidden
-            tabIndex={-1}
-          >
-            ♡
-          </button>
+          <ShuffleButton isActive={isShuffle} onClick={toggleShuffle} />
         </div>
 
         <SleepTimerPanel

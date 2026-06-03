@@ -8,7 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 import { tracks } from '../data/tracks';
-import { getAdjacentTrack } from '../helpers/getAdjacentTrack';
+import { buildPlaybackQueue } from '../helpers/buildPlaybackQueue';
+import { getQueueAdjacentTrack } from '../helpers/getQueueAdjacentTrack';
 import { useVolumeFade } from '../hooks/useVolumeFade';
 import type { QueueSource, Track } from '../types/track';
 
@@ -20,12 +21,15 @@ interface AudioPlayerContextValue {
   isLoading: boolean;
   error: string | null;
   isFullPlayerOpen: boolean;
+  isShuffle: boolean;
   playlist: Track[];
+  playbackQueue: Track[];
   queueSource: QueueSource;
   defaultVolume: number;
   setPlaylist: (list: Track[], source: QueueSource) => void;
   playTrack: (track: Track) => void;
   togglePlayPause: () => void;
+  toggleShuffle: () => void;
   seek: (time: number) => void;
   playNext: () => void;
   playPrev: () => void;
@@ -42,8 +46,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const loadGenerationRef = useRef(0);
   const playlistRef = useRef<Track[]>(tracks);
-  const queueSourceRef = useRef<QueueSource>('library');
-
+  const playbackQueueRef = useRef<Track[]>(tracks);
+  const playNextRef = useRef<() => void>(() => {});
+  const isShuffleRef = useRef(false);
   const [currentTrack, setCurrentTrack] = useState<Track | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -51,47 +56,84 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isFullPlayerOpen, setIsFullPlayerOpen] = useState(false);
+  const [isShuffle, setIsShuffle] = useState(false);
   const [playlist, setPlaylistState] = useState<Track[]>(tracks);
+  const [playbackQueue, setPlaybackQueueState] = useState<Track[]>(tracks);
   const [queueSource, setQueueSource] = useState<QueueSource>('library');
 
   const { fadeOut, clearFade } = useVolumeFade();
+
+  const syncPlaybackQueue = useCallback(
+    (list: Track[], shuffle: boolean, currentId?: string) => {
+      const queue = buildPlaybackQueue(list, shuffle, currentId);
+      playbackQueueRef.current = queue;
+      setPlaybackQueueState(queue);
+    },
+    [],
+  );
 
   const getAudio = useCallback(() => {
     if (!audioRef.current) {
       audioRef.current = new Audio();
       audioRef.current.volume = DEFAULT_VOLUME;
-      audioRef.current.preload = 'metadata';
+      audioRef.current.preload = 'auto';
     }
     return audioRef.current;
   }, []);
 
   const loadAndPlay = useCallback(
-    async (track: Track, generation: number) => {
+    (track: Track, generation: number) => {
       const audio = getAudio();
       clearFade();
       setIsLoading(true);
       setError(null);
       setCurrentTrack(track);
+      syncPlaybackQueue(
+        playlistRef.current,
+        isShuffleRef.current,
+        track.id,
+      );
+
+      const cleanupListeners = () => {
+        audio.removeEventListener('canplay', onCanPlay);
+        audio.removeEventListener('error', onLoadError);
+      };
+
+      const onCanPlay = () => {
+        cleanupListeners();
+        if (loadGenerationRef.current !== generation) return;
+
+        void audio
+          .play()
+          .then(() => {
+            if (loadGenerationRef.current === generation) {
+              setIsPlaying(true);
+              setIsLoading(false);
+            }
+          })
+          .catch(() => {
+            if (loadGenerationRef.current === generation) {
+              setIsPlaying(false);
+              setIsLoading(false);
+              setError('Не удалось воспроизвести. Нажмите play ещё раз.');
+            }
+          });
+      };
+
+      const onLoadError = () => {
+        cleanupListeners();
+        if (loadGenerationRef.current !== generation) return;
+        setIsLoading(false);
+        setIsPlaying(false);
+        setError('Не удалось загрузить трек');
+      };
+
+      audio.addEventListener('canplay', onCanPlay);
+      audio.addEventListener('error', onLoadError);
       audio.src = track.audioUrl;
       audio.load();
-
-      try {
-        await audio.play();
-        if (loadGenerationRef.current === generation) {
-          setIsPlaying(true);
-          setIsLoading(false);
-        }
-      } catch {
-        if (loadGenerationRef.current === generation) {
-          setIsPlaying(false);
-          setIsLoading(false);
-          if (audio.error) {
-            setError('Не удалось загрузить трек');
-          }
-        }
-      }
     },
-    [clearFade, getAudio],
+    [clearFade, getAudio, syncPlaybackQueue],
   );
 
   const togglePlayPause = useCallback(() => {
@@ -99,14 +141,20 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     if (!currentTrack) return;
 
     if (audio.paused) {
-      void audio.play().then(() => setIsPlaying(true)).catch(() => {
-        setError('Не удалось воспроизвести');
-      });
+      if (!audio.src || !audio.src.includes(currentTrack.audioUrl)) {
+        const generation = ++loadGenerationRef.current;
+        loadAndPlay(currentTrack, generation);
+        return;
+      }
+      void audio
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setError('Не удалось воспроизвести'));
     } else {
       audio.pause();
       setIsPlaying(false);
     }
-  }, [currentTrack, getAudio]);
+  }, [currentTrack, getAudio, loadAndPlay]);
 
   const playTrack = useCallback(
     (track: Track) => {
@@ -115,7 +163,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         return;
       }
       const generation = ++loadGenerationRef.current;
-      void loadAndPlay(track, generation);
+      loadAndPlay(track, generation);
     },
     [currentTrack?.id, loadAndPlay, togglePlayPause],
   );
@@ -130,19 +178,35 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     [getAudio],
   );
 
-  const setPlaylist = useCallback((list: Track[], source: QueueSource) => {
-    playlistRef.current = list;
-    queueSourceRef.current = source;
-    setPlaylistState(list);
-    setQueueSource(source);
-  }, []);
+  const setPlaylist = useCallback(
+    (list: Track[], source: QueueSource) => {
+      playlistRef.current = list;
+      setPlaylistState(list);
+      setQueueSource(source);
+      syncPlaybackQueue(list, isShuffleRef.current, currentTrack?.id);
+    },
+    [currentTrack?.id, syncPlaybackQueue],
+  );
+
+  const toggleShuffle = useCallback(() => {
+    setIsShuffle((prev) => {
+      const next = !prev;
+      isShuffleRef.current = next;
+      syncPlaybackQueue(playlistRef.current, next, currentTrack?.id);
+      return next;
+    });
+  }, [currentTrack?.id, syncPlaybackQueue]);
 
   const playNext = useCallback(() => {
     if (!currentTrack) return;
-    const next = getAdjacentTrack(playlistRef.current, currentTrack.id, 'next');
+    const next = getQueueAdjacentTrack(
+      playbackQueueRef.current,
+      currentTrack.id,
+      'next',
+    );
     if (next) {
       const generation = ++loadGenerationRef.current;
-      void loadAndPlay(next, generation);
+      loadAndPlay(next, generation);
     } else {
       const audio = getAudio();
       audio.pause();
@@ -160,22 +224,32 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       setCurrentTime(0);
       return;
     }
-    const prev = getAdjacentTrack(playlistRef.current, currentTrack.id, 'prev');
+    const prev = getQueueAdjacentTrack(
+      playbackQueueRef.current,
+      currentTrack.id,
+      'prev',
+    );
     if (prev) {
       const generation = ++loadGenerationRef.current;
-      void loadAndPlay(prev, generation);
+      loadAndPlay(prev, generation);
     } else {
       audio.currentTime = 0;
       setCurrentTime(0);
     }
   }, [currentTrack, getAudio, loadAndPlay]);
 
+  playNextRef.current = playNext;
+
   const fadeOutAndStop = useCallback(() => {
     const audio = getAudio();
-    fadeOut(audio, () => {
-      setIsPlaying(false);
-      setCurrentTime(0);
-    }, DEFAULT_VOLUME);
+    fadeOut(
+      audio,
+      () => {
+        setIsPlaying(false);
+        setCurrentTime(audio.currentTime);
+      },
+      DEFAULT_VOLUME,
+    );
   }, [fadeOut, getAudio]);
 
   const clearError = useCallback(() => setError(null), []);
@@ -193,7 +267,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         setDuration(audio.duration);
       }
     };
-    const onEnded = () => playNext();
+    const onEnded = () => playNextRef.current();
     const onWaiting = () => setIsLoading(true);
     const onCanPlay = () => {
       setIsLoading(false);
@@ -202,11 +276,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       }
     };
     const onError = () => {
-      const gen = loadGenerationRef.current;
       setIsLoading(false);
       setIsPlaying(false);
       setError('Не удалось загрузить трек');
-      void gen;
     };
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
@@ -229,10 +301,8 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener('error', onError);
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
-      audio.pause();
-      audio.src = '';
     };
-  }, [getAudio, playNext]);
+  }, [getAudio]);
 
   const value: AudioPlayerContextValue = {
     currentTrack,
@@ -242,12 +312,15 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
     isLoading,
     error,
     isFullPlayerOpen,
+    isShuffle,
     playlist,
+    playbackQueue,
     queueSource,
     defaultVolume: DEFAULT_VOLUME,
     setPlaylist,
     playTrack,
     togglePlayPause,
+    toggleShuffle,
     seek,
     playNext,
     playPrev,
@@ -257,9 +330,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AudioPlayerContext.Provider value={value}>
-      {children}
-    </AudioPlayerContext.Provider>
+    <AudioPlayerContext.Provider value={value}>{children}</AudioPlayerContext.Provider>
   );
 }
 

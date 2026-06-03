@@ -55,7 +55,7 @@ npm run preview
 
 ## Аудио
 
-Демо-треки используют бесплатные примеры [SoundHelix](https://www.soundhelix.com/) (Creative Commons, некоммерческое использование в демо). В продакшене замените URL на лицензированные файлы с [Pixabay Music](https://pixabay.com/music/) или собственные записи.
+Аудио в `public/audio/track1.mp3` … `track9.mp3` — разные демо-треки [SoundHelix](https://www.soundhelix.com/) (same-origin). В продакшене замените на свои файлы или [Pixabay Music](https://pixabay.com/music/).
 
 ## Структура проекта
 
