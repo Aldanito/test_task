@@ -11,22 +11,19 @@ export function fadeGainToZero(
   void context.resume();
 
   const now = context.currentTime;
-  const currentGain = gain.gain.value;
+  const currentGain = Math.max(gain.gain.value, 0.001);
   gain.gain.cancelScheduledValues(now);
   gain.gain.setValueAtTime(currentGain, now);
-  gain.gain.linearRampToValueAtTime(0.001, now + FADE_SECONDS);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + FADE_SECONDS);
 
   const timeoutId = window.setTimeout(() => {
+    const end = context.currentTime;
+    gain.gain.cancelScheduledValues(end);
+    gain.gain.setValueAtTime(0.001, end);
     onComplete();
-    const resetAt = context.currentTime;
-    gain.gain.cancelScheduledValues(resetAt);
-    gain.gain.setValueAtTime(1, resetAt);
-  }, FADE_SECONDS * 1000 + 80);
+  }, FADE_SECONDS * 1000 + 50);
 
   return () => {
     window.clearTimeout(timeoutId);
-    const cancelAt = context.currentTime;
-    gain.gain.cancelScheduledValues(cancelAt);
-    gain.gain.setValueAtTime(1, cancelAt);
   };
 }

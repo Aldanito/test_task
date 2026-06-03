@@ -90,7 +90,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
   const loadAndPlay = useCallback(
     (track: Track, generation: number) => {
       const audio = getAudio();
-      clearFade();
+      clearFade(audio);
       setIsLoading(true);
       setError(null);
       setCurrentTrack(track);
