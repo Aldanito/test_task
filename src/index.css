@@ -597,8 +597,13 @@ ul {
   border-color: var(--color-accent);
 }
 
-.player-action-btn--shuffle svg {
+.player-action-btn svg {
   display: block;
+}
+
+.player-action-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .player-controls {
@@ -607,20 +612,6 @@ ul {
   justify-content: center;
   gap: 20px;
   flex: 1;
-}
-
-.player-controls__btn {
-  width: 44px;
-  height: 44px;
-  font-size: 1.25rem;
-  color: var(--color-text);
-  opacity: 1;
-  transition: opacity 0.2s;
-}
-
-.player-controls__btn:disabled {
-  opacity: 0.3;
-  cursor: not-allowed;
 }
 
 .player-controls__btn--main {

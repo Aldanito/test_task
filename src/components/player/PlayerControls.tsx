@@ -7,6 +7,28 @@ interface PlayerControlsProps {
   hasNext: boolean;
 }
 
+function SkipPreviousIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
+      <path
+        fill="currentColor"
+        d="M6 6h2v12H6V6zm3.5 6 8.5 6V6l-8.5 6z"
+      />
+    </svg>
+  );
+}
+
+function SkipNextIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
+      <path
+        fill="currentColor"
+        d="M6 18h2V6H6v12zm3.5-6 8.5 6V6l-8.5 6z"
+      />
+    </svg>
+  );
+}
+
 export function PlayerControls({
   isPlaying,
   onToggle,
@@ -19,12 +41,12 @@ export function PlayerControls({
     <div className="player-controls">
       <button
         type="button"
-        className="player-controls__btn"
+        className="player-action-btn"
         aria-label="Предыдущий трек"
         onClick={onPrev}
         disabled={!hasPrev}
       >
-        ⏮
+        <SkipPreviousIcon />
       </button>
       <button
         type="button"
@@ -36,12 +58,12 @@ export function PlayerControls({
       </button>
       <button
         type="button"
-        className="player-controls__btn"
+        className="player-action-btn"
         aria-label="Следующий трек"
         onClick={onNext}
         disabled={!hasNext}
       >
-        ⏭
+        <SkipNextIcon />
       </button>
     </div>
   );

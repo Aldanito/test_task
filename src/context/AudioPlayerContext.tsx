@@ -11,6 +11,7 @@ import { tracks } from '../data/tracks';
 import { buildPlaybackQueue } from '../helpers/buildPlaybackQueue';
 import { getAdjacentTrack } from '../helpers/getAdjacentTrack';
 import { mergePlayingTrackIntoQueue } from '../helpers/mergePlayingTrackIntoQueue';
+import { attachAudioGain } from '../helpers/attachAudioGain';
 import { useVolumeFade } from '../hooks/useVolumeFade';
 import type { QueueSource, Track } from '../types/track';
 
@@ -79,6 +80,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
       audioRef.current = new Audio();
       audioRef.current.volume = DEFAULT_VOLUME;
       audioRef.current.preload = 'auto';
+      audioRef.current.setAttribute('playsinline', 'true');
+      audioRef.current.setAttribute('webkit-playsinline', 'true');
+      attachAudioGain(audioRef.current);
     }
     return audioRef.current;
   }, []);
@@ -106,8 +110,10 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         cleanupListeners();
         if (loadGenerationRef.current !== generation) return;
 
-        void audio
-          .play()
+        const graph = attachAudioGain(audio);
+        void graph.context
+          .resume()
+          .then(() => audio.play())
           .then(() => {
             if (loadGenerationRef.current === generation) {
               setIsPlaying(true);
@@ -149,8 +155,10 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
         loadAndPlay(currentTrack, generation);
         return;
       }
-      void audio
-        .play()
+      const graph = attachAudioGain(audio);
+      void graph.context
+        .resume()
+        .then(() => audio.play())
         .then(() => setIsPlaying(true))
         .catch(() => setError('Не удалось воспроизвести'));
     } else {
@@ -248,14 +256,10 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 
   const fadeOutAndStop = useCallback(() => {
     const audio = getAudio();
-    fadeOut(
-      audio,
-      () => {
-        setIsPlaying(false);
-        setCurrentTime(audio.currentTime);
-      },
-      DEFAULT_VOLUME,
-    );
+    fadeOut(audio, () => {
+      setIsPlaying(false);
+      setCurrentTime(audio.currentTime);
+    });
   }, [fadeOut, getAudio]);
 
   const clearError = useCallback(() => setError(null), []);
