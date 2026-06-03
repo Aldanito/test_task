@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { tracks } from '../data/tracks';
 import { useAudioPlayer } from '../context/AudioPlayerContext';
 import { CategoryChips } from '../components/library/CategoryChips';
@@ -14,6 +14,10 @@ export function LibraryPage() {
     () => getTracksByCategory(tracks, filter),
     [filter],
   );
+
+  useEffect(() => {
+    setPlaylist(filteredTracks, 'library');
+  }, [filteredTracks, setPlaylist]);
 
   const handlePlay = (track: Track) => {
     setPlaylist(filteredTracks, 'library');
