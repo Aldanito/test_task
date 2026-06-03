@@ -7,14 +7,16 @@
 
 ## Стек и обоснование
 
-| Технология | Зачем |
-|------------|--------|
-| **React 19** | Компонентная UI, переиспользуемые блоки плеера и списка |
-| **Vite** | Быстрый dev-сервер и production-сборка |
-| **TypeScript** | Типы треков, категорий и состояния плеера |
-| **React Router 7** | Навигация без перезагрузки — воспроизведение не прерывается |
+
+| Технология                      | Зачем                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **React 19**                    | Компонентная UI, переиспользуемые блоки плеера и списка                                           |
+| **Vite**                        | Быстрый dev-сервер и production-сборка                                                            |
+| **TypeScript**                  | Типы треков, категорий и состояния плеера                                                         |
+| **React Router 7**              | Навигация без перезагрузки — воспроизведение не прерывается                                       |
 | **HTML5 Audio + Web Audio API** | Seek и воспроизведение; затухание через `GainNode` (работает на iOS, в отличие от `audio.volume`) |
-| **Docker + nginx** | Статический деплой с SPA и раздачей `public/audio` |
+| **Docker + nginx**              | Статический деплой с SPA и раздачей `public/audio`                                                |
+
 
 Логика плеера вынесена в `AudioPlayerContext`, UI — в отдельные компоненты. Избранное — `FavoritesContext` + `localStorage`.
 
@@ -27,7 +29,7 @@
 ## Запуск локально
 
 ```bash
-git clone <url-репозитория>
+git clone 
 cd test_task
 npm install
 npm run dev
@@ -67,7 +69,7 @@ npm i -g @railway/cli
 railway login
 ```
 
-2. В корне проекта привяжите сервис и задеплойте:
+1. В корне проекта привяжите сервис и задеплойте:
 
 ```bash
 cd test_task
@@ -75,19 +77,15 @@ railway init          # один раз: новый проект или прив
 railway up            # сборка по Dockerfile из railway.toml
 ```
 
-3. Публичный URL:
+1. Публичный URL:
 
 ```bash
-railway domain
+railway domain (https://testprojectjun3-production.up.railway.app)
 ```
 
-Конфигурация: [`railway.toml`](railway.toml) — builder `DOCKERFILE`, healthcheck `/`. Nginx слушает порт из переменной **`PORT`** (Railway задаёт её автоматически).
+Конфигурация: `[railway.toml](railway.toml)` — builder `DOCKERFILE`, healthcheck `/`. Nginx слушает порт из переменной `**PORT**` (Railway задаёт её автоматически).
 
 **Альтернатива:** импорт репозитория в [railway.app](https://railway.app) → Deploy from GitHub → Dockerfile.
-
-### Деплой на Vercel (опционально)
-
-Framework: **Vite**, build: `npm run build`, output: `dist`. SPA rewrite — [`vercel.json`](vercel.json).
 
 ## Функции
 
@@ -146,3 +144,4 @@ railway.toml
 ### 1.0.0 (2026-06-03)
 
 - Первый релиз: библиотека, плеер, мини-плеер, избранное, таймер сна
+

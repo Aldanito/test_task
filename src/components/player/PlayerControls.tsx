@@ -23,7 +23,7 @@ function SkipNextIcon() {
     <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
       <path
         fill="currentColor"
-        d="M16 6h2v12h-2V6zm-8.5 6 8.5-6v12l-8.5-6z"
+        d="M6 18l8.5-6L6 6v12zm9-12h2v12H15V6z"
       />
     </svg>
   );
