@@ -2,7 +2,7 @@
 
 Веб-прототип раздела «Аудиобиблиотека» для wellness-приложения: медитации, песни и звуки природы с полноценным плеером, мини-плеером и избранным.
 
-**Version:** 1.0.15  
+**Version:** 1.0.16  
 **Last Updated:** 2026-06-03
 
 ## Стек и обоснование
@@ -120,6 +120,10 @@ railway.toml
 Логические коммиты: scaffold → data → player → UI → favorites → bonus → deploy → player polish (shuffle, iOS fade, Railway PORT).
 
 ## Changelog
+
+### 1.0.16 (2026-06-03)
+
+- Liquid glass UI: frosted panels, blur, soft gradient background
 
 ### 1.0.15 (2026-06-03)
 
